@@ -19,7 +19,7 @@ description: >
 license: MIT
 metadata:
    author: websitepublisher-ai
-   version: "3.39.1"
+   version: "3.39.2"
    website: https://www.websitepublisher.ai
    docs: https://www.websitepublisher.ai/docs
    mcp: https://mcp.websitepublisher.ai
@@ -2008,6 +2008,7 @@ hit one, stop and tell the user what to do.
 | **Custom domain** | The site stays reachable only on `{subdomain}.websitepublisher.ai` | Dashboard → the project → **Publish** → *Connect your own domain*. See **Custom Domains** |
 | **Email on a custom domain** | `email_account/list-domains` returns empty and `enable-email` refuses the domain | Only available when the domain is registered or transferred through WebsitePublisher. Otherwise: use the project's own Resend key in the vault. See **Custom Domains → Email** |
 | **Invoice checkout** (B2B "pay by invoice" instead of card/iDEAL) | `checkout-flow/create-payment` with `payment_provider: "invoice"` returns **403** | The project setting `allow_invoice_checkout` is off and there is no self-service toggle yet. Email **support@websitepublisher.ai** and ask for it to be enabled on the project |
+| **Scheduled email or integration tasks** (`iapi_call`, `iapi_chain`) when `create_scheduled_task` does not offer them | `create_scheduled_task` refuses the type with **403** | Dashboard → **Schedule** (https://dashboard.websitepublisher.ai/schedule) → choose the project → **+ New task**. Offer to write the JSON settings they paste there |
 
 Say it plainly — "this is a setting only you can turn on, here is where" — and move on to
 the rest of the build. Do not file a capability request for these: they are known, and a
@@ -2595,11 +2596,19 @@ This gives every AI session — regardless of platform — a shared understandin
 where the project stands. The user doesn't have to re-explain what was already built.
 
 ### Scheduled Tasks (AAPI)
-Websites sometimes need automated actions: publish a page at a specific time,
-send a weekly email digest, update data records on a schedule. The AAPI layer
-handles this without requiring the AI or the user to be present.
+Websites sometimes need automated actions: send a weekly email digest, update data
+records on a schedule. The AAPI layer runs them without the AI or the user being present.
 
-Available via: `create_scheduled_task`, `list_scheduled_tasks`
+Available via: `create_scheduled_task`, `list_scheduled_tasks`. The action types your
+connection may schedule are the ones in the `action_type` list of `create_scheduled_task`.
+When the type you need is not in that list:
+- Email and other integration calls (`iapi_call`, `iapi_chain`): the owner sets them up in
+  the dashboard, https://dashboard.websitepublisher.ai/schedule → choose the project in the
+  sidebar → **+ New task**. Offer to write the JSON settings; they paste it into the task.
+- Webhook and AI-agent tasks: not available in the dashboard yet. Say so plainly; do not send
+  the owner to the dashboard for these.
+
+A page is live the moment it is saved, so there is no scheduled publishing.
 
 ### Visual Editor (WPE)
 The user does not need to start a new AI conversation for every small change.
