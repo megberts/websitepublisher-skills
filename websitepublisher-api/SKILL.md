@@ -19,7 +19,7 @@ description: >
 license: MIT
 metadata:
    author: websitepublisher-ai
-   version: "3.39.2"
+   version: "3.39.3"
    website: https://www.websitepublisher.ai
    docs: https://www.websitepublisher.ai/docs
    mcp: https://mcp.websitepublisher.ai
@@ -1812,6 +1812,16 @@ configure_form(
   `max_body_bytes` gets **413**. Show each message next to its field.
 - Omitting `field_rules` on a later `configure_form` keeps the stored rules;
   `field_rules: {}` removes them. An unknown rule name is refused when you configure.
+
+**Forms are not an admin tool.** A form runs its actions with the authority of the project,
+for whoever submits it. A sign-in step as the first action (tenant_auth or admin_auth
+verify, verify-code, login or refresh) does protect the actions after it: when that step
+fails, the form stops and answers 401. But every signed-in member can then submit the form.
+Owner work (creating, changing or deleting records, changing a lead status, uploading
+files) belongs on an admin page with admin login and direct IAPI calls, see
+*Admin-Protected Pages*. Setting a password (tenant_auth update_password) is not allowed as
+a form action: members reset a forgotten password themselves with tenant_auth request-reset
+and reset-password.
 
 ### Step 2 — Add the CDN script + form handler to the page
 
