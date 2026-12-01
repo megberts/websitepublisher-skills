@@ -19,7 +19,7 @@ description: >
 license: MIT
 metadata:
    author: websitepublisher-ai
-   version: "3.39.3"
+   version: "3.39.4"
    website: https://www.websitepublisher.ai
    docs: https://www.websitepublisher.ai/docs
    mcp: https://mcp.websitepublisher.ai
@@ -1261,6 +1261,7 @@ create_page(
 | `route_source` | `"mapi"` for your own entities, `"catalog"` for the built-in webshop, `"blog"` for published posts of the built-in blog integration (with `route_entity: "posts"`, see below). Omit to auto-detect — but catalog wins for the reserved names `products` and `categories`, so set it explicitly if your own MAPI entity has one of those names. |
 | `route_match` | Record field the URL segment matches. Defaults to `slug`. |
 | `route_mandatory` | See the trade-off below. Defaults to `false`. |
+| `route_filter` | Which records this route serves, in the `wps-mapi` filter syntax: `status:published`, several conditions separated by `;`. A record that does not match counts as not found, and the sitemap leaves it out. An empty string on `update_page` removes the filter. |
 
 > **⚠️ Name the page after the route, not after the template.**
 > `slug: "product"` gives you `/product/{record}`. A slug like
@@ -1290,10 +1291,21 @@ create_page(
 > "found" for a URL that has no content of its own. Give the empty branch something
 > honest to say, and prefer `mapi` for anything with generated slugs.
 
+> **Drafts and archived records: `route_filter`, not a filter in the template.**
+> A `filter="status:published"` inside the routed `wps-mapi` block only hides the record
+> on the page: its URL still answers and search engines can index it. `route_filter`
+> decides in the router which records the route serves, and the sitemap lists exactly
+> that set. Set it whenever the entity has a draft, archived or hidden state, for example
+> `update_page(slug: "news", route_filter: "status:published")`. On a `mapi` route a
+> record that does not match is a real 404. On a `catalog` route it falls into the
+> `-empty` branch like an unknown slug, so give a product detail page
+> `route_filter: "status:active"` and `route_mandatory: true`: archived products then
+> return 404. Blog routes need no filter: only published posts resolve there.
+
 **Reading and updating a routed page.** Use the slug you created it with:
 `get_page(slug: "product")`, `patch_page(slug: "product", …)`. `get_page`
 returns the current `routing` block (`enabled`, `mandatory`, `source`, `entity`,
-`match`) alongside `version_hash`.
+`match`, `filter`) alongside `version_hash`.
 
 **Routing changes are not versioned.** Sending only `route_*` parameters updates
 the route but leaves `version` and `version_hash` untouched — nothing about the
