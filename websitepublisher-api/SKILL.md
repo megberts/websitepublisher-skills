@@ -19,7 +19,7 @@ description: >
 license: MIT
 metadata:
    author: websitepublisher-ai
-   version: "3.39.4"
+   version: "3.39.5"
    website: https://www.websitepublisher.ai
    docs: https://www.websitepublisher.ai/docs
    mcp: https://mcp.websitepublisher.ai
@@ -2630,7 +2630,22 @@ When the type you need is not in that list:
 - Webhook and AI-agent tasks: not available in the dashboard yet. Say so plainly; do not send
   the owner to the dashboard for these.
 
-A page is live the moment it is saved, so there is no scheduled publishing.
+A page is live the moment it is saved; there is no draft to publish later. To show a page
+only from or until a set moment ("put the sale page live on Monday", "take the event page
+down after Friday"), give it a visibility window instead of a scheduled task:
+```
+execute_integration(service: "project-settings", endpoint: "set-page-visibility",
+  input: { page: "sale.html", visible_from: "2027-03-01 09:00",
+           visible_until: "2027-03-08 00:00", timezone: "Europe/Amsterdam" })
+```
+Outside the window the page answers like an address that does not exist (HTTP 404) and is
+left out of sitemap.xml; the visual editor still shows it. It switches at the set moments by
+itself; a copy cached just before a switch can show for up to about ten minutes. Leave out
+`visible_from` or `visible_until` for an open start or end. Each call sets the whole window,
+and a call with only `page` removes it. The page has to exist first, and until the window is
+set it is public like any page: set the window straight after creating the page. `get` on
+`project-settings` lists every window. It is not access protection: while the page is
+shown, anyone can open it.
 
 ### Visual Editor (WPE)
 The user does not need to start a new AI conversation for every small change.
