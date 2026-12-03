@@ -19,7 +19,7 @@ description: >
 license: MIT
 metadata:
    author: websitepublisher-ai
-   version: "3.39.5"
+   version: "3.39.6"
    website: https://www.websitepublisher.ai
    docs: https://www.websitepublisher.ai/docs
    mcp: https://mcp.websitepublisher.ai
@@ -1887,8 +1887,9 @@ The library handles sessions, CSRF tokens, stale session recovery, and all heade
 | Session ID header | `X-Session-Id` header on every request |
 | Stale session recovery | 401 response -> auto-clear -> fresh session -> retry (max 1) |
 | Per-project storage keys | `wp_{projectId}_sid` -- no cross-site conflicts |
-| Safari ITP compatibility | Uses sessionStorage (first-party, never blocked) |
+| Safari ITP compatibility | First-party localStorage, no third-party cookies; the session survives a browser restart |
 | Auth state preservation | After successful POST, only CSRF is cleared -- session ID survives |
+| Session-expired signal (v1.10.0) | Before that recovery the page hears it: `onSessionExpired` callback and window event `wp:sapi:session-expired`, detail `{projectId, path, wasVerified, hadBearer}` |
 
 ### Key rules -- never forget these:
 
@@ -2469,6 +2470,24 @@ without an identity and is refused with 401. That is correct behaviour, not a bu
 and — the part that matters — recovery from a session that expired server-side: on a 401
 it clears the cached session, fetches a fresh one and retries once. A hand-written call
 gets none of that, and the failure is silent and permanent for the visitor.
+
+**A visitor who was signed in should hear that the session is gone.** The recovery keeps the
+request working, but the fresh session is anonymous: a magic-link visitor or a member is
+then signed out without noticing. Since v1.10.0 the client says so first, through a
+callback or a window event:
+
+```js
+var sapi = WP.sapi(PROJECT_ID, {
+  onSessionExpired: function (info) {   // {projectId, path, wasVerified, hadBearer}
+    if (info.wasVerified || info.hadBearer) { showSignIn(); }   // your own sign-in prompt
+  }
+});
+// or: window.addEventListener('wp:sapi:session-expired', function (e) { /* e.detail */ });
+```
+
+`wasVerified` is true when the last `auth.status()` or `auth.verifyCode()` answer this page
+saw said the visitor was signed in; `hadBearer` when the page had set a `wst_` token. Neither
+can stop the retry, and a page without a listener behaves exactly as before.
 
 Two things to know about the response:
 
